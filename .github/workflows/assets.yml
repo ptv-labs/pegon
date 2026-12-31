@@ -1,0 +1,52 @@
+name: Attach prerelease files
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing prerelease tag
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          test "v$(node -p 'require("./package.json").version')" = "$TAG"
+          npm ci
+          npm run check
+          git diff --exit-code -- playground/index.html
+          mkdir files
+          npm pack --ignore-scripts --pack-destination files
+          cp playground/index.html files/pegon.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: files
+          path: files/
+  attach:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: files
+          path: files
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]]
+          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isPrerelease --jq .isPrerelease)" = true
+          gh release upload "$TAG" files/*.tgz files/pegon.html --repo "$GITHUB_REPOSITORY"
