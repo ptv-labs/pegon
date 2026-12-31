@@ -45,7 +45,7 @@ jobs:
           tar xzf local/*.tgz -C local
           tar xzf release/*.tgz -C uploaded
           diff -r local/package uploaded/package
-          npm publish release/*.tgz --ignore-scripts --access public --tag next --dry-run
+          npm publish ./release/*.tgz --ignore-scripts --access public --tag next --dry-run
       - uses: actions/upload-artifact@v4
         with:
           name: package
