@@ -1,6 +1,6 @@
 {
 	"name": "@ptv-labs/pegon",
-	"version": "0.1.0-rc.4",
+	"version": "0.1.0",
 	"type": "module",
 	"license": "MIT",
 	"description": "Configurable Latin and Pegon transliteration for Indonesian and Javanese",
@@ -29,7 +29,7 @@
 	},
 	"publishConfig": {
 		"access": "public",
-		"tag": "next"
+		"tag": "latest"
 	},
 	"repository": {
 		"type": "git",

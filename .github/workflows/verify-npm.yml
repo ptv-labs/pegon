@@ -13,12 +13,12 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Install public prerelease and run consumer tests
+      - name: Install public stable release and run consumer tests
         run: |
           expected=$(node -p 'require("./package.json").version')
           cd "$(mktemp -d)"
           echo '{"private":true}' > package.json
-          npm install --ignore-scripts --no-audit --no-fund @ptv-labs/pegon@next
+          npm install --ignore-scripts --no-audit --no-fund @ptv-labs/pegon
           test "$(node -p 'require("./node_modules/@ptv-labs/pegon/package.json").version')" = "$expected"
           sed 's|\.\./dist/index.js|@ptv-labs/pegon|g' "$GITHUB_WORKSPACE/test/index.mjs" > check.mjs
           node --test check.mjs

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0
+
+First stable release. The transliteration rules, glossary and API are unchanged from 0.1.0-rc.4.
+
 ## 0.1.0-rc.4 (pre-release)
 
 - Preserve quoted glossary terms and recognize Arabic numerals as word boundaries.

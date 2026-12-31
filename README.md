@@ -2,22 +2,22 @@
 
 Rule-based Indonesian and Javanese transliteration for modern browsers and Node.js. ESM, TypeScript declarations, no runtime dependencies. MIT.
 
-## Try the release candidate
+## Installation
 
-Install the [npm prerelease](https://www.npmjs.com/package/@ptv-labs/pegon/v/0.1.0-rc.4) with the explicit `next` tag. The default `latest` tag currently points to a placeholder.
+Install [Pegon from npm](https://www.npmjs.com/package/@ptv-labs/pegon).
 
 ```sh
-npm install @ptv-labs/pegon@next
+npm install @ptv-labs/pegon
 ```
 
-To pin this release, use `npm install --save-exact @ptv-labs/pegon@0.1.0-rc.4`.
+To pin this release, use `npm install --save-exact @ptv-labs/pegon@0.1.0`.
 
 ### Offline use
 
 Open `playground/index.html` from the source ZIP. It bundles the converter and runs locally without a backend. Alternatively, install the downloaded archive in your project.
 
 ```sh
-npm install ./ptv-labs-pegon-0.1.0-rc.4.tgz
+npm install ./ptv-labs-pegon-0.1.0.tgz
 ```
 
 ```ts
@@ -52,11 +52,11 @@ Supported consonant keys are b c d f g h j k l m n p q r s t v w x y z ng ny kh 
 
 ## Reading limits
 
-The [Pegon script tables](https://en.wikipedia.org/wiki/Pegon_script) are a secondary reference. These project conventions still need review by practitioners from different pesantren. Spelling varies. The converter cannot infer missing vowels, grammatical roles, unknown loanword spellings or translations. It reads آ as initial ê. Capitalization, v/p, x/ks and some vowel/glide distinctions can be lost. Keep your original text. Software tests establish consistency with the chosen rules only.
+The [Pegon script tables](https://en.wikipedia.org/wiki/Pegon_script) are a secondary reference. Local conventions differ across pesantren. Spelling varies. The converter cannot infer missing vowels, grammatical roles, unknown loanword spellings or translations. It reads آ as initial ê. Capitalization, v/p, x/ks and some vowel/glide distinctions can be lost. Keep your original text. Software tests establish consistency with the chosen rules only.
 
 ## Panduan Indonesia
 
-Gunakan `npm install @ptv-labs/pegon@next` untuk memasang versi prarilis. Tanpa `@next`, npm saat ini mengambil paket sementara.
+Gunakan `npm install @ptv-labs/pegon` untuk memasang Pegon.
 
 Pilih Indonesia atau Jawa. Ketik teks Latin, misalnya **nyantri lan ngaji**. Gunakan ê untuk pepet dan é untuk taling. Tekan ⇄ untuk memasukkan hasil ke kolom asal dan membalik arah. Tekan dua kali untuk kembali ke teks awal selama teks dan aturan belum diubah. Simpan salinan sebelum mengedit.
 
@@ -72,4 +72,4 @@ Kamus mengenali kata utuh seperti ilmu (علم) dan masjid (مسجد), akhiran -
 
 The named export `arabicGlossary` groups 150 entries by subject. Each pair contains space-separated Latin forms (preferred reading first) and one Arabic spelling. Recognition is spelling-based and may misread homonyms in ordinary speech. Disable arabicWords for phonetic input.
 
-Buka **Kamus istilah pesantren** untuk mencari ejaan Latin atau Arab dan memilih bidang. Kamus menerima beberapa bentuk apostrof seperti fi’il dan fi'il. Pembacaan balik menggunakan bentuk Latin pertama. Daftar ini masih perlu ditinjau oleh pengajar kitab.
+Buka **Kamus istilah pesantren** untuk mencari ejaan Latin atau Arab dan memilih bidang. Kamus menerima beberapa bentuk apostrof seperti fi’il dan fi'il. Pembacaan balik menggunakan bentuk Latin pertama. Sesuaikan bacaan dengan kaidah yang dipakai di pesantren masing-masing.

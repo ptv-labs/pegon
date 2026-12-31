@@ -1,9 +1,9 @@
-name: Attach prerelease files
+name: Attach stable release files
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing prerelease tag
+        description: Existing stable release tag
         required: true
         type: string
 permissions:
@@ -47,6 +47,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
         run: |
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]]
-          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isPrerelease --jq .isPrerelease)" = true
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isPrerelease --jq .isPrerelease)" = false
           gh release upload "$TAG" files/*.tgz files/pegon.html --repo "$GITHUB_REPOSITORY"

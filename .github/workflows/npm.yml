@@ -3,11 +3,11 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing Pegon prerelease tag
+        description: Existing Pegon stable release tag
         required: true
-        default: v0.1.0-rc.4
+        default: v0.1.0
       publish:
-        description: Publish publicly under the next tag
+        description: Publish publicly under the latest tag
         type: boolean
         default: false
       bootstrap:
@@ -32,8 +32,8 @@ jobs:
           TAG: ${{ inputs.tag }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]]
-          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isPrerelease --jq .isPrerelease)" = true
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isPrerelease --jq .isPrerelease)" = false
           test "v$(node -p 'require("./package.json").version')" = "$TAG"
           test "$(node -p 'require("./package.json").name')" = '@ptv-labs/pegon'
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" -p "ptv-labs-pegon-${TAG#v}.tgz" -D release
@@ -45,7 +45,7 @@ jobs:
           tar xzf local/*.tgz -C local
           tar xzf release/*.tgz -C uploaded
           diff -r local/package uploaded/package
-          npm publish ./release/*.tgz --ignore-scripts --access public --tag next --dry-run
+          npm publish ./release/*.tgz --ignore-scripts --access public --tag latest --dry-run
       - uses: actions/upload-artifact@v4
         with:
           name: package
@@ -71,6 +71,6 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           test -n "$NODE_AUTH_TOKEN" || { echo "Missing NPM_TOKEN"; exit 1; }
-          npm stage publish ./*.tgz --ignore-scripts --access public --tag next
+          npm stage publish ./*.tgz --ignore-scripts --access public --tag latest
       - if: '!inputs.bootstrap'
-        run: npm publish ./*.tgz --ignore-scripts --access public --tag next
+        run: npm publish ./*.tgz --ignore-scripts --access public --tag latest
