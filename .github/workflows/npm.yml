@@ -11,7 +11,7 @@ on:
         type: boolean
         default: false
       bootstrap:
-        description: Use the temporary NPM_TOKEN secret for the first publication
+        description: Stage via NPM_TOKEN for approval on npm
         type: boolean
         default: false
 permissions:
@@ -71,6 +71,6 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           test -n "$NODE_AUTH_TOKEN" || { echo "Missing NPM_TOKEN"; exit 1; }
-          npm publish ./*.tgz --ignore-scripts --access public --tag next
+          npm stage publish ./*.tgz --ignore-scripts --access public --tag next
       - if: '!inputs.bootstrap'
         run: npm publish ./*.tgz --ignore-scripts --access public --tag next
