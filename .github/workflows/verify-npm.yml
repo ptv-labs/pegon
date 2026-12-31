@@ -1,0 +1,24 @@
+name: Verify public npm installation
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install public prerelease and run consumer tests
+        run: |
+          expected=$(node -p 'require("./package.json").version')
+          cd "$(mktemp -d)"
+          echo '{"private":true}' > package.json
+          npm install --ignore-scripts --no-audit --no-fund @ptv-labs/pegon@next
+          test "$(node -p 'require("./node_modules/@ptv-labs/pegon/package.json").version')" = "$expected"
+          sed 's|\.\./dist/index.js|@ptv-labs/pegon|g' "$GITHUB_WORKSPACE/test/index.mjs" > check.mjs
+          node --test check.mjs
