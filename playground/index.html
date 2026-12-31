@@ -1,0 +1,629 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pegon · PTV Labs</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:740px;padding:24px 16px;background:#f7f6ee;color:#133f35;font:16px/1.5 system-ui}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}header{font:bold 12px monospace;letter-spacing:2px;border-bottom:1px solid #cbd4c8;padding-bottom:18px}small{letter-spacing:0;color:#876125}h1{font:normal 52px Georgia;margin:22px 0 14px}button,select{font:inherit;font-size:14px;background:white;border:1px solid #cbd4c8;border-radius:10px;padding:10px;color:inherit;cursor:pointer}button:active{background:#e3eadd}section{background:white;border-radius:18px;padding:16px;margin:12px 0;border:1px solid #dfe4db}textarea,output{display:block;width:100%;border:none;font:20px/1.6 system-ui;color:inherit;margin-top:12px;min-height:92px;white-space:pre-wrap;overflow-wrap:anywhere}textarea{resize:vertical}section.dark{background:#104c40;color:white}.dark button{color:#123f35;background:#f3d693;border:0}[dir=rtl]{font:34px/2 "Noto Naskh Arabic",serif}summary{cursor:pointer;font-weight:600;padding:10px 0}label{display:flex;align-items:center;justify-content:space-between;margin:10px 0}input{width:22px;height:22px;accent-color:#104c40}p,footer{font-size:14px;color:#536961}footer{margin:22px 0}#swap{font-weight:bold}
+#letters,#syllables{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:6px}
+#letters button{padding:4px}#letters [aria-pressed=true]{background:#104c40;color:white}
+#guide span{display:block;font-size:28px;line-height:1.8}
+#sample{position:sticky;top:0;background:#fff;border-radius:14px;padding:12px;text-align:center;box-shadow:0 3px 12px #104c4012;margin-bottom:12px}
+#syllables{grid-template-columns:repeat(3,1fr);font-size:14px}
+#syllables div{border-top:1px solid #ddd;padding:6px 0}
+#pairs{display:flex;direction:rtl;flex-wrap:wrap;gap:18px;justify-content:center;padding:18px 0}
+#pairs div{max-width:100%;text-align:center;overflow-wrap:anywhere}
+#pairs span{display:block;font:26px/1.9 serif;color:#f3d693}
+#pairs strong{font:34px/1.9 serif}
+#gloss summary{color:#104c40}#gloss textarea{border-bottom:1px solid #ddd;min-height:60px}
+#gloss label{justify-content:flex-start;font-size:14px}
+summary,button{min-height:44px}
+#warning{color:#912e18}
+</style>
+<header>PTV LABS <small>0.1.0-rc.4</small></header>
+<h1>Pegon</h1>
+<div class="row"><button id="swap">Latin ⇄ Pegon</button><select id="lang" aria-label="Bahasa"><option value="id">Indonesia</option><option value="jv">Jawa</option></select></div>
+<section><div class="row"><b id="from">Latin</b><button id="clear">Hapus</button></div><textarea aria-labelledby="from" id="source" rows="3" spellcheck="false">Aku mênuntut ilmu di masjid.</textarea></section>
+<section class="dark"><div class="row"><b id="to">Pegon</b><button id="copy">Salin</button></div><output id="result" dir="rtl"></output></section>
+<div class="row"><button id="example">Coba contoh lain</button></div>
+<p id="hint"></p>
+<details id="gloss"><summary>Makna gandul · susun manual</summary>
+<p>Tulis satu potongan kitab per baris. Pasangkan dengan makna Latin di baris yang sama. Pilih bahasa di bagian atas untuk mengatur ejaan. Gunakan tanda – jika tak ada makna.</p>
+<section>
+<label for="kitab">Teks kitab</label>
+<textarea id="kitab" rows="2" dir="rtl">اَلْعِلْمُ
+نُوْرٌ</textarea>
+<label for="meaning">Makna Latin</label>
+<textarea id="meaning" rows="2">utawi ilmu
+iku cahya</textarea>
+<p id="warning" role="status"></p>
+<button id="resetGloss">Kosongkan</button>
+</section>
+<section class="dark"><div class="row"><b id="profile"></b><button id="copyGloss">Salin pasangan</button></div><div id="pairs"></div></section>
+</details>
+<details id="dictionary"><summary>Kamus istilah pesantren</summary>
+<input id="lookup" type="search" aria-label="Cari istilah" placeholder="Cari istilah Latin atau Arab" style="width:100%;height:46px;padding:10px;font:inherit">
+<select id="category" aria-label="Bidang"><option value="">Semua bidang</option></select>
+<p id="count" role="status"></p><div id="terms" style="max-height:360px;overflow:auto"></div>
+</details>
+<details id="guide"><summary>Panduan huruf Pegon</summary>
+<p>Ketuk huruf untuk melihat enam suku kata dan contoh sambungannya. Teks di kolom utama tidak berubah.</p>
+<div id="sample" aria-live="polite"><b id="joined"></b><span dir="rtl" id="connected"></span><div id="syllables"></div></div>
+<div id="letters"></div></details>
+<details><summary>Aturan tulisan</summary>
+<label>Huruf e<select id="vowel"><option value="pepet">Pepet · ê</option><option value="taling">Taling · é</option></select></label>
+<label>Ejaan asli kata Arab<input type="checkbox" checked id="loan"></label>
+<label>Harakat lengkap<input type="checkbox" checked id="marks"></label>
+<label>Huruf g<select id="g"><option>ڮ</option><option>ڬ</option></select></label>
+<label>Huruf ny<select id="ny"><option>ۑ</option><option>ڽ</option></select></label>
+</details><footer>PTV Labs · Kandidat rilis · Hasil mengikuti aturan yang dipilih. Periksa hasil sebelum digunakan untuk bahan ajar.</footer>
+<script>
+const base = {
+    b: "ب",
+    c: "چ",
+    d: "د",
+    f: "ف",
+    g: "ڮ",
+    h: "ه",
+    j: "ج",
+    k: "ك",
+    l: "ل",
+    m: "م",
+    n: "ن",
+    p: "ڤ",
+    q: "ق",
+    r: "ر",
+    s: "س",
+    t: "ت",
+    v: "ڤ",
+    w: "و",
+    x: "كس",
+    y: "ي",
+    z: "ز",
+    ng: "ڠ",
+    ny: "ۑ",
+    kh: "خ",
+    sy: "ش",
+    gh: "غ",
+    dz: "ذ",
+    sh: "ص",
+    dh: "ض",
+    th: "ط",
+    ts: "ث",
+    zh: "ظ",
+};
+function mapping(o) {
+    if (o.language !== undefined && !["id", "jv"].includes(o.language))
+        throw new RangeError("Expected id or jv");
+    if (o.e !== undefined && !["pepet", "taling"].includes(o.e))
+        throw new RangeError("Expected pepet or taling");
+    if (o.vowelMarks !== undefined && typeof o.vowelMarks !== "boolean")
+        throw new TypeError("Expected boolean vowelMarks");
+    if (o.arabicWords !== undefined && typeof o.arabicWords !== "boolean")
+        throw new TypeError("Expected boolean arabicWords");
+    if (o.letters !== undefined &&
+        (typeof o.letters !== "object" ||
+            o.letters === null ||
+            Array.isArray(o.letters)))
+        throw new TypeError("Expected consonant overrides as an object");
+    const table = new Map(Object.entries(base));
+    if (o.language === "jv") {
+        table.set("dh", "ڎ");
+        table.set("th", "ڟ");
+    }
+    for (const [key, val] of Object.entries(o.letters ?? {})) {
+        if (!table.has(key) ||
+            !/^\p{Script=Arabic}$/u.test(val) ||
+            !/\p{L}/u.test(val) ||
+            typeof val !== "string" ||
+            val.length !== 1 ||
+            "اأإآئ".includes(val) ||
+            val === "ـ")
+            throw new RangeError("Expected a known consonant and one Arabic letter");
+        table.set(key, val);
+    }
+    return table;
+}
+const marked = {
+    a: "َا",
+    i: "ِيْ",
+    u: "ُوْ",
+    é: "َيْ",
+    o: "َوْ",
+    ê: "ۤ",
+};
+const minimal = {
+    a: "ا",
+    i: "ي",
+    u: "و",
+    é: "َي",
+    o: "َو",
+    ê: "ۤ",
+};
+const initial = {
+    a: "اَ",
+    i: "اِ",
+    u: "اُوْ",
+    é: "اَيْ",
+    o: "اَوْ",
+    ê: "اۤ",
+};
+const bareInitial = {
+    a: "أ",
+    i: "إ",
+    u: "او",
+    é: "اَي",
+    o: "اَو",
+    ê: "اۤ",
+};
+// The first spelling of each entry is the canonical Latin reading.
+const loans = new Map();
+const readings = new Map();
+function unmark(word) {
+    return word.replace(/[\u064b-\u0652\u0670]/gu, "");
+}
+const arabicGlossary = {
+    Umum: [
+        ["ilmu", "عِلْمُ"],
+        ["masjid", "مَسْجِد"],
+        ["kitab", "كِتَاب"],
+        ["amal", "عَمَل"],
+        ["akal", "عَقْل"],
+        ["adab", "أَدَب"],
+        ["akhlak", "أَخْلَاق"],
+        ["iman", "إِيمَان"],
+        ["islam", "إِسْلَام"],
+        ["ihsan", "إِحْسَان"],
+        ["ibadah", "عِبَادَة"],
+        ["niat", "نِيَّة"],
+        ["doa", "دُعَاء"],
+        ["shalat salat sholat", "صَلَاة"],
+        ["shalawat selawat sholawat", "صَلَوَات"],
+        ["zakat", "زَكَاة"],
+        ["haji", "حَجّ"],
+        ["umrah", "عُمْرَة"],
+        ["wudhu wudu", "وُضُوء"],
+        ["fiqih fikih fiqh", "فِقْه"],
+        ["hadits hadis", "حَدِيث"],
+        ["tafsir", "تَفْسِير"],
+        ["tauhid", "تَوْحِيد"],
+        ["tasawuf", "تَصَوُّف"],
+        ["syariat", "شَرِيعَة"],
+        ["hakikat", "حَقِيقَة"],
+        ["dzikir zikir", "ذِكْر"],
+        ["maulid", "مَوْلِد"],
+        ["nabi", "نَبِيّ"],
+        ["rasul", "رَسُول"],
+        ["ulama", "عُلَمَاء"],
+        ["ustadz ustaz", "أُسْتَاذ"],
+        ["sanad", "سَنَد"],
+        ["majelis majlis", "مَجْلِس"],
+        ["madrasah", "مَدْرَسَة"],
+        ["hikmah", "حِكْمَة"],
+        ["rahmat", "رَحْمَة"],
+        ["nikmat", "نِعْمَة"],
+        ["sabar", "صَبْر"],
+        ["syukur", "شُكْر"],
+        ["ikhlas", "إِخْلَاص"],
+        ["halal", "حَلَال"],
+        ["haram", "حَرَام"],
+        ["wajib", "وَاجِب"],
+        ["sunnah sunah", "سُنَّة"],
+        ["allah", "اللّٰه"],
+        ["muhammad", "مُحَمَّد"],
+        ["dunia", "دُنْيَا"],
+        ["akhirat", "آخِرَة"],
+        ["ayat", "آيَة"],
+    ],
+    Nahwu: [
+        ["nahwu nahu", "نَحْو"],
+        ["isim", "اِسْم"],
+        ["fi'il fiil", "فِعْل"],
+        ["huruf harf", "حَرْف"],
+        ["i'rab irab", "إِعْرَاب"],
+        ["rafa' rafa", "رَفْع"],
+        ["nashab", "نَصْب"],
+        ["jarr jer", "جَرّ"],
+        ["jazm jazem", "جَزْم"],
+        ["mubtada mubtada'", "مُبْتَدَأ"],
+        ["khabar khobar", "خَبَر"],
+        ["fa'il", "فَاعِل"],
+        ["maf'ul maful", "مَفْعُول"],
+        ["na'at naat", "نَعْت"],
+        ["idhafah idhafat", "إِضَافَة"],
+        ["mudhaf", "مُضَاف"],
+        ["dhamir dhomir", "ضَمِير"],
+        ["nakirah", "نَكِرَة"],
+        ["mufrad", "مُفْرَد"],
+        ["tamyiz", "تَمْيِيز"],
+    ],
+    Sharaf: [
+        ["sharaf shorof sharof", "صَرْف"],
+        ["tashrif tasrif", "تَصْرِيف"],
+        ["wazan", "وَزْن"],
+        ["mauzun", "مَوْزُون"],
+        ["mashdar masdar", "مَصْدَر"],
+        ["madhi madli", "مَاضِي"],
+        ["mudhari' mudhari mudhori'", "مُضَارِع"],
+        ["amr amar", "أَمْر"],
+        ["nahi nahy", "نَهْي"],
+        ["mujarrad mujarrod", "مُجَرَّد"],
+        ["mazid", "مَزِيد"],
+        ["tsulatsi sulasi", "ثُلَاثِي"],
+        ["ruba'i rubai", "رُبَاعِي"],
+        ["lazim", "لَازِم"],
+        ["muta'addi mutaaddi", "مُتَعَدِّي"],
+        ["ma'lum maklum", "مَعْلُوم"],
+        ["majhul", "مَجْهُول"],
+        ["i'lal ilal", "إِعْلَال"],
+        ["idgham idgam", "إِدْغَام"],
+        ["tadh'if tadhif", "تَضْعِيف"],
+    ],
+    Fiqih: [
+        ["thaharah taharah", "طَهَارَة"],
+        ["tayammum tayamum", "تَيَمُّم"],
+        ["najis", "نَجِس"],
+        ["hadats hadas", "حَدَث"],
+        ["rukun", "رُكْن"],
+        ["syarat", "شَرْط"],
+        ["fardhu fardu", "فَرْض"],
+        ["makruh", "مَكْرُوه"],
+        ["mubah", "مُبَاح"],
+        ["sujud", "سُجُود"],
+        ["ruku' rukuk", "رُكُوع"],
+        ["i'tidal iktidal", "اِعْتِدَال"],
+        ["tasyahud tasyahhud", "تَشَهُّد"],
+        ["takbir", "تَكْبِير"],
+        ["kiblat qiblat", "قِبْلَة"],
+        ["muamalah mu'amalah", "مُعَامَلَة"],
+        ["akad", "عَقْد"],
+        ["wakaf waqf", "وَقْف"],
+        ["waris", "وَارِث"],
+        ["nikah", "نِكَاح"],
+    ],
+    Tauhid: [
+        ["aqidah akidah", "عَقِيدَة"],
+        ["sifat", "صِفَة"],
+        ["wujud", "وُجُود"],
+        ["qidam", "قِدَم"],
+        ["baqa' baqa", "بَقَاء"],
+        ["wahdaniyah wahdaniyyah", "وَحْدَانِيَّة"],
+        ["qudrat kudrat", "قُدْرَة"],
+        ["iradat", "إِرَادَة"],
+        ["hayat", "حَيَاة"],
+        ["kalam", "كَلَام"],
+        ["mustahil", "مُسْتَحِيل"],
+        ["jaiz ja'iz", "جَائِز"],
+        ["malaikat", "مَلَائِكَة"],
+        ["risalah", "رِسَالَة"],
+        ["mukjizat mu'jizat", "مُعْجِزَة"],
+        ["takdir taqdir", "تَقْدِير"],
+        ["kiamat", "قِيَامَة"],
+        ["syafaat syafa'at", "شَفَاعَة"],
+        ["syirik", "شِرْك"],
+        ["kufur kufr", "كُفْر"],
+    ],
+    Tasawuf: [
+        ["taubat tobat", "تَوْبَة"],
+        ["zuhud", "زُهْد"],
+        ["wara' wara", "وَرَع"],
+        ["tawakal tawakkal", "تَوَكُّل"],
+        ["ridha rida ridlo", "رِضَا"],
+        ["mahabbah mahabah", "مَحَبَّة"],
+        ["ma'rifat makrifat", "مَعْرِفَة"],
+        ["muraqabah murokobah", "مُرَاقَبَة"],
+        ["muhasabah", "مُحَاسَبَة"],
+        ["mujahadah", "مُجَاهَدَة"],
+        ["riyadhah riyadhoh", "رِيَاضَة"],
+        ["suluk", "سُلُوك"],
+        ["tarekat thariqah", "طَرِيقَة"],
+        ["mursyid", "مُرْشِد"],
+        ["wirid wird", "وِرْد"],
+        ["istiqamah istiqomah", "اِسْتِقَامَة"],
+        ["tawadhu' tawadhu tawaduk", "تَوَاضُع"],
+        ["qana'ah qanaah", "قَنَاعَة"],
+        ["khauf", "خَوْف"],
+        ["tazkiyah", "تَزْكِيَة"],
+    ],
+};
+for (const [names, arabic] of Object.values(arabicGlossary).flat()) {
+    const variants = names.split(" ");
+    for (const name of variants)
+        loans.set(name, arabic);
+    readings.set(unmark(arabic), variants[0]);
+}
+const suffixes = ["nya", "ku", "mu", "né", "é"];
+function loanWord(key, o, full) {
+    const direct = loans.get(key);
+    const render = (value) => (full ? value : unmark(value));
+    if (direct)
+        return render(direct);
+    const phonetic = { ...o, arabicWords: false };
+    if (key === "berilmu")
+        return toPegon("ber", phonetic) + render("عِلْمُ");
+    for (const end of suffixes) {
+        if (!key.endsWith(end))
+            continue;
+        const root = loans.get(key.slice(0, -end.length));
+        if (root)
+            return render(root) + toPegon(end, phonetic);
+    }
+}
+function toPegon(text, o = {}) {
+    const table = mapping(o), full = o.vowelMarks !== false;
+    const vowels = full ? marked : minimal;
+    // Only consume apostrophes inside recognized terms. Preserve ordinary quotes.
+    if (o.arabicWords !== false && /['‘’ʼ]/u.test(text)) {
+        text = text.replace(/[a-zéèêə'‘’ʼ]+/giu, (term) => {
+            if (!/['‘’ʼ]/u.test(term))
+                return term;
+            const key = term.toLowerCase().replace(/[‘’ʼ]/gu, "'");
+            // Keep paired quotation marks outside the dictionary lookup.
+            if (key.startsWith("'") && key.endsWith("'") && key.length > 2) {
+                const inner = loanWord(key.slice(1, -1), o, full);
+                if (inner)
+                    return `${term[0]}${inner}${term.slice(-1)}`;
+            }
+            return loanWord(key, o, full) ?? term;
+        });
+    }
+    return text.replace(/(?:e(?:\u0300|\u0301|\u0302)|[a-zéèêə])+/giu, (word) => {
+        if (o.arabicWords !== false) {
+            const loan = loanWord(word.normalize("NFC").toLowerCase(), o, full);
+            if (loan)
+                return loan;
+        }
+        const s = word
+            .normalize("NFC")
+            .toLowerCase()
+            .replace(/[əê]/gu, "ê")
+            .replace(/è/g, "é")
+            .replace(/e/g, o.e === "taling" ? "é" : "ê");
+        let result = "";
+        for (let i = 0; i < s.length;) {
+            const ch = s[i];
+            if (vowels[ch]) {
+                if (i === 0)
+                    result += (full ? initial : bareInitial)[ch];
+                else
+                    result += `ئ${vowels[ch]}`;
+                i++;
+                continue;
+            }
+            if (!table.has(ch)) {
+                result += ch;
+                i++;
+                continue;
+            }
+            const pair = s.slice(i, i + 2);
+            const key = table.has(pair) ? pair : ch;
+            result += table.get(key) ?? ch;
+            i += key.length;
+            if (vowels[s[i]]) {
+                result += vowels[s[i]];
+                i++;
+            }
+            else if (full)
+                result += "ْ";
+        }
+        return result;
+    });
+}
+const endings = [
+    ["َيْ", "é"],
+    ["َوْ", "o"],
+    ["ِيْ", "i"],
+    ["ُوْ", "u"],
+    ["َا", "a"],
+    ["َي", "é"],
+    ["َو", "o"],
+    ["ِي", "i"],
+    ["ُو", "u"],
+    ["ۤ", "ê"],
+    ["ٓ", "ê"],
+    ["َ", "a"],
+    ["ِ", "i"],
+    ["ُ", "u"],
+    ["ْ", ""],
+    ["ا", "a"],
+    ["ي", "i"],
+    ["و", "u"],
+];
+function toLatin(text, o = {}) {
+    const table = mapping(o);
+    const reverse = new Map([
+        ["ڬ", "g"],
+        ["گ", "g"],
+        ["ۑ", "ny"],
+        ["ڽ", "ny"],
+        ["ڮ", "g"],
+        ["پ", "p"],
+        ["ک", "k"],
+        ["ح", "h"],
+        ["ع", "‘"],
+        ["ء", "’"],
+        ["ض", "dh"],
+        ["ط", "th"],
+        ["ڎ", "dh"],
+        ["ڟ", "th"],
+    ]);
+    for (const [key, val] of [...table].reverse())
+        reverse.set(val, key);
+    for (const [key, val] of Object.entries(o.letters ?? {}))
+        reverse.set(val, key);
+    // NFC places most vowel marks before shadda. Read gemination first.
+    const phonetic = { ...o, arabicWords: false };
+    const tails = o.arabicWords === false
+        ? []
+        : suffixes.map((ending) => ({
+            ending,
+            tail: unmark(toPegon(ending, phonetic)),
+        }));
+    const prefixed = o.arabicWords === false ? "" : `${unmark(toPegon("ber", phonetic))}علم`;
+    const normalized = text
+        .replace(/ـ/g, "")
+        .normalize("NFC")
+        .replace(/([َُِ])ّ/gu, "ّ$1");
+    return normalized.replace(/(?:(?!\p{N})[\p{Script=Arabic}\u064b-\u065f\u0670])+/gu, (word) => {
+        if (o.arabicWords !== false) {
+            const bare = unmark(word);
+            const direct = readings.get(bare);
+            if (direct)
+                return direct;
+            if (bare === prefixed)
+                return "berilmu";
+            for (const { ending, tail } of tails) {
+                if (!bare.endsWith(tail))
+                    continue;
+                const root = readings.get(bare.slice(0, -tail.length));
+                if (root)
+                    return root + ending;
+            }
+        }
+        word = word.replace(/آ/g, "اۤ");
+        let result = "";
+        for (let i = 0; i < word.length;) {
+            const ch = word[i++];
+            if (ch === "أ" || ch === "إ") {
+                result += ch === "أ" ? "a" : "i";
+                continue;
+            }
+            const carrier = ch === "ا" || ch === "ئ";
+            if (!carrier && !reverse.has(ch)) {
+                result += ch;
+                continue;
+            }
+            const consonant = carrier ? "" : (reverse.get(ch) ?? "");
+            result += consonant;
+            if (word[i] === "ّ") {
+                result += consonant;
+                i++;
+            }
+            let found = false;
+            for (const [pattern, vowel] of endings) {
+                if (!word.startsWith(pattern, i))
+                    continue;
+                // A following marked ya or wau starts its own syllable.
+                if (/[يو]$/u.test(pattern) &&
+                    /[َُِۤ]/u.test(word[i + pattern.length] ?? ""))
+                    continue;
+                result += vowel;
+                i += pattern.length;
+                found = true;
+                break;
+            }
+            if (!found && carrier)
+                result += "a";
+        }
+        return result;
+    });
+}
+/** Preserve the source verbatim. Only caller-supplied glosses are transliterated. */
+function maknaGandul(entries, options = {}) {
+    return entries.map(({ arabic, latin }) => {
+        if (typeof arabic !== "string" ||
+            !arabic.trim() ||
+            typeof latin !== "string")
+            throw new TypeError("Expected nonempty source and a Latin gloss");
+        return {
+            arabic,
+            latin,
+            pegon: toPegon(latin, { language: "jv", ...options }),
+        };
+    });
+}
+
+const $=id=>document.getElementById(id),src=$('source'),out=$('result');
+for(const name of Object.keys(arabicGlossary))$('category').add(new Option(name,name));
+function searchTerms(){
+ const clean=s=>unmark(s.normalize('NFC').toLowerCase()).replace(/ـ/g,'').replace(/['‘’ʼ]/gu,'');
+ const query=clean($('lookup').value.trim());
+ $('terms').replaceChildren();
+ for(const [group,entries] of Object.entries(arabicGlossary)){
+ if($('category').value&&group!==$('category').value)continue;
+ for(const [names,arabic] of entries){
+ if(!clean(names+' '+arabic).includes(query))continue;
+ const row=document.createElement('div'),glyph=document.createElement('span');
+ row.className='row';glyph.dir='rtl';glyph.textContent=arabic;glyph.style.fontSize='26px';
+ row.append(names.split(' ').join(' / '),glyph);$('terms').append(row);
+ }
+ }
+ $('count').textContent=$('terms').childElementCount+' istilah';
+}
+$('lookup').oninput=$('category').onchange=$('dictionary').ontoggle=searchTerms;
+let back=false,n=0;
+function options(){return {arabicWords:$('loan').checked,language:$('lang').value,e:$('vowel').value,vowelMarks:$('marks').checked,letters:{g:$('g').value,ny:$('ny').value}}}
+let selected='ny';
+function pair(parent,latin,arabic){
+ const glyph=document.createElement('span');
+ glyph.dir='rtl';glyph.textContent=arabic;
+ parent.replaceChildren(latin,glyph);
+}
+function showGuide(){
+ const o={...options(),arabicWords:false};
+ const chain=['i','u','a'].map(v=>selected+v).join('');
+ $('joined').textContent=chain;
+ $('connected').textContent=toPegon(chain,o);
+ $('syllables').replaceChildren(...['a','i','u','ê','é','o'].map(v=>{
+ const cell=document.createElement('div'),s=selected+v;
+ pair(cell,s,toPegon(s,o));return cell;
+ }));
+ for(const button of $('letters').children){
+ const key=button.value;
+ button.setAttribute('aria-pressed',String(key===selected));
+ pair(button,key,toPegon(key,{...o,vowelMarks:false}));
+ }
+}
+for(const key of 'ny g ng c p dh th b d f h j k l m n q r s t v w x y z kh sy gh dz sh ts zh'.split(' ')){
+ const button=document.createElement('button');button.value=key;
+ button.onclick=()=>{selected=key;showGuide()};
+ $('letters').append(button);
+}
+$('guide').ontoggle=showGuide;
+let glossText='';
+function showGloss(){
+ const a=$('kitab').value.trim().split('\n'),b=$('meaning').value.trim().split('\n');
+ $('profile').textContent=$('lang').selectedOptions[0].textContent;
+ $('pairs').replaceChildren();
+ $('copyGloss').disabled=true;
+ $('copyGloss').textContent='Salin pasangan';
+ $('warning').textContent='';
+ if(!a[0]&&!b[0])return;
+ if(a.length!==b.length||[...a,...b].some(v=>!v.trim())){
+ $('warning').textContent='Samakan jumlah baris dan isi setiap baris.';return;
+ }
+ const data=maknaGandul(a.map((arabic,i)=>({arabic,latin:b[i]==='–'?'':b[i]})),options());
+ for(const {arabic,pegon} of data){
+ const box=document.createElement('div'),term=document.createElement('strong'),note=document.createElement('span');
+ term.textContent=arabic;note.textContent=pegon;
+ box.append(term,note);$('pairs').append(box);
+ }
+ glossText=data.map(v=>v.arabic+'\n'+v.pegon).join('\n\n');
+ $('copyGloss').disabled=false;
+}
+$('resetGloss').onclick=()=>{$('kitab').value=$('meaning').value='';showGloss()};
+$('copyGloss').onclick=async()=>{try{await navigator.clipboard.writeText(glossText);$('copyGloss').textContent='Tersalin ✓'}catch{$('warning').textContent='Tekan lama hasil untuk menyalin manual.'}};
+$('gloss').ontoggle=showGloss;
+$('kitab').oninput=$('meaning').oninput=showGloss;
+function render(){
+ if($('gloss').open && document.activeElement!==src)showGloss();
+ if($('guide').open && document.activeElement!==src)showGuide();
+ $('copy').textContent='Salin';
+ $('from').textContent=back?'Pegon':'Latin';$('to').textContent=back?'Latin':'Pegon';
+ $('swap').textContent=$('from').textContent+' ⇄ '+$('to').textContent;
+ src.dir=back?'rtl':'ltr';out.dir=back?'ltr':'rtl';
+ out.textContent=(back?toLatin:toPegon)(src.value,options());
+ $('hint').textContent=back?'Pegon gundul bisa punya beberapa bacaan. Vokal yang hilang perlu kamu lengkapi sendiri.':'Ketik ê seperti pada bêras atau é seperti pada soré. Gunakan tombol ⇄ untuk membalik arah.';
+ $('marks').disabled=$('vowel').disabled=back;
+}
+document.oninput=event=>{if(event.target===src||event.target.matches('select,input'))render()};
+let original=null;
+$('swap').onclick=()=>{
+ const current=src.value;
+ src.value=original===null?out.textContent:original;
+ original=current;back=!back;render();
+};
+src.addEventListener('input',()=>{original=null});
+for(const id of ['lang','marks','loan','vowel','g','ny'])$(id).addEventListener('input',()=>{original=null});
+$('clear').onclick=()=>{original=null;src.value='';render();src.focus()};
+$('example').onclick=()=>{original=null;const s=($('lang').value==='id'?['Aku ngaji di pêsantrén.','Santri mênuntut ilmu di masjid.']:['Ayo sinau barêng.','Aku maca buku dhéwé.'])[++n%2];src.value=back?toPegon(s,options()):s;render()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(out.textContent);$('copy').textContent='Tersalin ✓'}catch{const r=document.createRange();r.selectNodeContents(out);getSelection().removeAllRanges();getSelection().addRange(r);$('copy').textContent='Salin manual'}};
+render()
+</script></html>

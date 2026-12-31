@@ -1,0 +1,38 @@
+{
+	"name": "@ptv-labs/pegon",
+	"version": "0.1.0-rc.4",
+	"type": "module",
+	"license": "MIT",
+	"description": "Configurable Latin and Pegon transliteration for Indonesian and Javanese",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"types": "./dist/index.d.ts",
+	"files": [
+		"dist",
+		"LICENSE",
+		"README.md"
+	],
+	"scripts": {
+		"build": "tsc && node playground/build.mjs",
+		"test": "node --test test/index.mjs",
+		"lint": "biome lint src test playground/build.mjs && tsc --noEmit",
+		"prepack": "npm run build",
+		"check": "npm run lint && npm run build && npm test && node test/package.mjs"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.12",
+		"typescript": "7.1.2"
+	},
+	"publishConfig": {
+		"access": "public",
+		"tag": "next"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/ptv-labs/pegon.git"
+	}
+}
